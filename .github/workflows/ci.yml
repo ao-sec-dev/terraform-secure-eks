@@ -1,0 +1,95 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+env:
+  GITLEAKS_VERSION: "8.30.1"
+  TOFU_VERSION: "1.13.13"
+  CHECKOV_VERSION: "3.4.15"
+
+jobs:
+  secrets:
+    name: Secret scan (gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - name: Install gitleaks
+        run: |
+          curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" \
+            | tar -xz -C /usr/local/bin gitleaks
+      - name: Scan the repository history
+        run: gitleaks git --redact --verbose .
+
+  tofu:
+    name: Format, validate and test (OpenTofu)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install OpenTofu
+        run: |
+          curl -sSfL "https://github.com/opentofu/opentofu/releases/download/v${TOFU_VERSION}/tofu_${TOFU_VERSION}_linux_amd64.tar.gz" \
+            | tar -xz -C /usr/local/bin tofu
+          tofu version
+      - name: Format
+        run: tofu fmt -check -recursive -diff
+      - name: Validate the module
+        working-directory: modules/eks
+        run: |
+          tofu init -backend=false -input=false
+          tofu validate
+      - name: Validate the complete example
+        working-directory: examples/complete
+        run: |
+          tofu init -backend=false -input=false -lockfile=readonly
+          tofu validate
+      - name: Plan-level tests with a mocked provider
+        working-directory: modules/eks
+        run: tofu test
+
+  checkov:
+    name: Static analysis (Checkov)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install Checkov
+        run: pip install --no-cache-dir "checkov==${CHECKOV_VERSION}"
+      - name: Scan the module and the example
+        run: checkov -d . --framework terraform --compact --quiet --skip-path tests
+
+  docs:
+    name: Markdown links
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Check relative Markdown links
+        run: |
+          python3 - <<'EOF'
+          import pathlib, re, sys
+
+          link_re = re.compile(r"\[[^\]]*\]\(([^)]+)\)")
+          errors = 0
+          for md in sorted(pathlib.Path(".").rglob("*.md")):
+              if ".git" in md.parts:
+                  continue
+              for match in link_re.finditer(md.read_text(encoding="utf-8")):
+                  target = match.group(1).strip()
+                  if not target or target.startswith(("http://", "https://", "mailto:", "#")):
+                      continue
+                  target_path = target.split("#", 1)[0]
+                  if target_path and not (md.parent / target_path).resolve().exists():
+                      print(f"Broken link in {md}: {target}", file=sys.stderr)
+                      errors += 1
+          sys.exit(1 if errors else 0)
+          EOF

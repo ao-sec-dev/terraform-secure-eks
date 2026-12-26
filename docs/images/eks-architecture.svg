@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="560" viewBox="0 0 1280 560" role="img" aria-labelledby="t d">
+  <title id="t">Project architecture of terraform-secure-eks</title>
+  <desc id="d">A VPC in two availability zones. The EKS control plane has a private API endpoint and its network interfaces in the private subnets. A managed Bottlerocket node group runs in the private subnets with IMDSv2 and encrypted volumes. Egress goes through one NAT gateway in a public subnet. One KMS key encrypts Kubernetes Secrets, control plane logs and node volumes. Access uses EKS access entries; the VPC CNI gets its permissions through Pod Identity. VPC flow logs and all five control plane log types go to CloudWatch.</desc>
+  <rect width="1280" height="560" fill="#0b1220"/>
+  <style>
+    text { font-family: "Space Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; fill: #e6ecf7; }
+    .vpc { fill: none; stroke: #38bdf8; stroke-width: 2; stroke-dasharray: 8 6; }
+    .box { fill: #121b2e; stroke: #38bdf8; stroke-width: 2; }
+    .pass { fill: #121b2e; stroke: #34d399; stroke-width: 2; }
+    .h { font-size: 19px; font-weight: 700; }
+    .s { font-size: 15px; }
+    .l { font-size: 14px; fill: #38bdf8; }
+    .arrow { stroke: #38bdf8; stroke-width: 2.5; fill: none; marker-end: url(#a); }
+  </style>
+  <defs><marker id="a" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#38bdf8"/></marker></defs>
+
+  <text x="40" y="40" class="h">Hardened EKS: private API, no implicit admin, encrypted everywhere</text>
+
+  <rect class="vpc" x="40" y="70" width="800" height="440" rx="10"/>
+  <text x="60" y="98" class="l">VPC 10.0.0.0/16, two availability zones, flow logs to CloudWatch</text>
+
+  <rect class="box" x="60" y="120" width="230" height="110" rx="8"/>
+  <text x="80" y="152" class="h">Public subnets</text>
+  <text x="80" y="178" class="s">NAT gateway only</text>
+  <text x="80" y="202" class="s">no public IPs on launch</text>
+
+  <rect class="pass" x="320" y="120" width="500" height="110" rx="8"/>
+  <text x="340" y="152" class="h">EKS control plane (1.37)</text>
+  <text x="340" y="178" class="s">Private endpoint only; public needs a CIDR list</text>
+  <text x="340" y="202" class="s">api, audit, authenticator, controllerManager, scheduler logs</text>
+
+  <rect class="box" x="60" y="260" width="760" height="230" rx="8"/>
+  <text x="80" y="292" class="h">Private subnets</text>
+  <rect class="pass" x="80" y="310" width="350" height="160" rx="8"/>
+  <text x="100" y="340" class="h">Managed node group</text>
+  <text x="100" y="366" class="s">Bottlerocket, arm64</text>
+  <text x="100" y="390" class="s">IMDSv2 required, hop limit 1</text>
+  <text x="100" y="414" class="s">gp3 volume, KMS encrypted</text>
+  <text x="100" y="438" class="s">node role: worker + ECR pull only</text>
+  <rect class="pass" x="450" y="310" width="350" height="160" rx="8"/>
+  <text x="470" y="340" class="h">Managed add-ons</text>
+  <text x="470" y="366" class="s">vpc-cni with NetworkPolicy,</text>
+  <text x="470" y="390" class="s">permissions via Pod Identity</text>
+  <text x="470" y="414" class="s">eks-pod-identity-agent</text>
+  <text x="470" y="438" class="s">coredns, kube-proxy</text>
+
+  <path class="arrow" d="M840 175 H900"/>
+
+  <rect class="box" x="900" y="70" width="340" height="140" rx="8"/>
+  <text x="920" y="102" class="h">KMS key (rotation on)</text>
+  <text x="920" y="128" class="s">Kubernetes Secrets in etcd</text>
+  <text x="920" y="152" class="s">control plane log group</text>
+  <text x="920" y="176" class="s">node volumes</text>
+
+  <rect class="box" x="900" y="230" width="340" height="120" rx="8"/>
+  <text x="920" y="262" class="h">Access entries</text>
+  <text x="920" y="288" class="s">authentication_mode = API</text>
+  <text x="920" y="312" class="s">no admin for the creator</text>
+
+  <rect class="box" x="900" y="370" width="340" height="140" rx="8"/>
+  <text x="920" y="402" class="h">Verification</text>
+  <text x="920" y="428" class="s">tofu test: 12 plan-level tests</text>
+  <text x="920" y="452" class="s">Checkov: 111 passed, 0 failed</text>
+  <text x="920" y="476" class="s">mocked provider, no AWS account</text>
+
+  <text x="40" y="540" class="l">Not applied to a real AWS account. See the cost section in the README.</text>
+</svg>

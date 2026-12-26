@@ -1,0 +1,3 @@
+region                  = "us-east-1"
+name                    = "secure-eks-demo"
+cluster_admin_role_arns = ["arn:aws:iam::123456789012:role/platform-admin"]

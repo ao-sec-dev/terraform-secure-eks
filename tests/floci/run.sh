@@ -42,6 +42,9 @@ cleanup() {
     fi
   fi
   docker rm -f "$CONTAINER" >/dev/null 2>&1 || true
+  # Floci starts an ECR registry sidecar on its own; remove it too.
+  docker rm -f floci-aws-ecr-registry >/dev/null 2>&1 || true
+  docker volume rm floci-aws-ecr-registry-data >/dev/null 2>&1 || true
 }
 
 # 1. Floci, with the Docker socket so it can start the k3s control plane.

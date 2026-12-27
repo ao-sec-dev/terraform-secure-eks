@@ -9,6 +9,7 @@
 | `modules/eks/` | The module. It takes a VPC and private subnets and creates the cluster, IAM roles, KMS key, log group, node group and add-ons |
 | `modules/eks/tests/` | `tofu test` files with a mocked AWS provider |
 | `examples/complete/` | A VPC in two zones (private subnets, one NAT gateway, flow logs) that calls the module |
+| `tests/floci/` | Applies `examples/complete` to Floci, a local AWS emulator, and checks the result |
 
 ## Controls in the module
 
@@ -33,6 +34,7 @@
 
 ## Limits
 
+- Floci, the emulator used in CI, does not enforce access entries, endpoint access, encryption or IMDS settings. It only stores them. Enforcement is tested only on a real account.
 - One NAT gateway in the example. If its zone fails, nodes in the other zone lose egress. Production uses one per zone, or VPC endpoints.
 - The cluster security group is the one EKS creates. Extra rules are not managed here.
 - The module does not install workload policies. Admission rules live in `k8s-policy-as-code`.

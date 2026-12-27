@@ -52,6 +52,12 @@ variable "cluster_admin_role_arns" {
   default     = []
 }
 
+variable "create_autoscaling_service_linked_role" {
+  description = "Create the AWSServiceRoleForAutoScaling service-linked role. The KMS key policy names it, and KMS rejects the policy if the role does not exist. Set to true only in an account where the role does not exist yet; creating it twice fails."
+  type        = bool
+  default     = false
+}
+
 variable "log_retention_days" {
   description = "Retention of the control plane logs in CloudWatch."
   type        = number

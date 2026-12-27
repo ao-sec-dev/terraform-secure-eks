@@ -7,3 +7,4 @@
 *.tfplan
 terraform.tfvars
 crash.log
+.local-floci/

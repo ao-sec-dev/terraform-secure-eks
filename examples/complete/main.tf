@@ -6,6 +6,8 @@ module "eks" {
   private_subnet_ids      = aws_subnet.private[*].id
   cluster_admin_role_arns = var.cluster_admin_role_arns
 
+  create_autoscaling_service_linked_role = var.create_autoscaling_service_linked_role
+
   tags = { Environment = "demo" }
 }
 

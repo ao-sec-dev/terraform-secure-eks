@@ -61,7 +61,7 @@
   <text x="920" y="402" class="h">Verification</text>
   <text x="920" y="428" class="s">tofu test: 12 plan-level tests</text>
   <text x="920" y="452" class="s">Checkov: 111 passed, 0 failed</text>
-  <text x="920" y="476" class="s">mocked provider, no AWS account</text>
+  <text x="920" y="476" class="s">applied to Floci (local AWS) in CI</text>
 
-  <text x="40" y="540" class="l">Not applied to a real AWS account. See the cost section in the README.</text>
+  <text x="40" y="540" class="l">Not applied to a real AWS account. Floci stores the settings but does not enforce them.</text>
 </svg>

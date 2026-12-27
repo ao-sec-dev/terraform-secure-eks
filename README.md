@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/ao-sec-dev/terraform-secure-eks/actions/workflows/ci.yml/badge.svg)](https://github.com/ao-sec-dev/terraform-secure-eks/actions/workflows/ci.yml)
 
-An OpenTofu / Terraform module for a hardened Amazon EKS cluster, and a complete example with its VPC. The API endpoint is private, nobody gets implicit admin, one rotating KMS key encrypts Kubernetes Secrets, logs and node volumes, and nodes cannot leak their credentials to pods. Every control is checked by a plan-level test that needs no AWS account, and the code is scanned with Checkov.
+An OpenTofu / Terraform module for a hardened Amazon EKS cluster, and a complete example with its VPC. The API endpoint is private, nobody gets implicit admin, one rotating KMS key encrypts Kubernetes Secrets, logs and node volumes, and nodes cannot leak their credentials to pods. Every control is checked by a plan-level test that needs no AWS account, the example is applied to a local AWS emulator on every push, and the code is scanned with Checkov.
 
 ## Problem
 
@@ -33,7 +33,7 @@ Components, controls and trust boundaries: [docs/architecture.md](docs/architect
 
 ## Security criteria
 
-Twelve criteria (`EK-01` to `EK-12`), each with a verification method and a status. See [docs/criteria.md](docs/criteria.md) and the recorded runs in [docs/evidence.md](docs/evidence.md).
+Fifteen criteria (`EK-01` to `EK-15`), each with a verification method and a status. See [docs/criteria.md](docs/criteria.md) and the recorded runs in [docs/evidence.md](docs/evidence.md).
 
 ## How to run it
 
@@ -96,9 +96,19 @@ Approximate on-demand prices in `us-east-1`, before taxes. Check the AWS pricing
 
 Running the example for one hour costs well under USD 1. Leaving it up costs about USD 230 per month or more.
 
+## Local apply with Floci
+
+[Floci](https://github.com/floci-io/floci) is an open source (MIT) local AWS emulator. It runs the EKS control plane as a k3s container. `tests/floci/run.sh` applies the complete example to it with no AWS account, reads every security setting back through the AWS API, runs `kubectl` as the admin role, checks that a second plan is empty, and destroys everything. CI runs it on every push.
+
+```bash
+tests/floci/run.sh    # needs Docker, OpenTofu, the AWS CLI and kubectl
+```
+
+The first run found a real bug: the KMS key policy names the Auto Scaling service-linked role, and KMS rejects a policy whose principal does not exist. In a new account the apply would have failed. The module now has `create_autoscaling_service_linked_role` for that case.
+
 ## What was not tested
 
-The module has not been applied to a real AWS account in this repository. The tests check the plan with a mocked provider; they prove the configuration, not the behavior of AWS. See [docs/criteria.md](docs/criteria.md) for what each status means.
+The module has not been applied to a real AWS account. Floci stores the settings as AWS does, but it does not enforce them: any valid IAM identity can reach the Kubernetes API, the "private" endpoint answers on localhost, and the node group is one k3s node. The Floci run proves that the configuration applies, converges and is read back correctly; it does not prove that AWS enforces it. See [docs/criteria.md](docs/criteria.md) for what each status means.
 
 ## License
 

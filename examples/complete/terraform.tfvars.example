@@ -1,3 +1,6 @@
 region                  = "us-east-1"
 name                    = "secure-eks-demo"
 cluster_admin_role_arns = ["arn:aws:iam::123456789012:role/platform-admin"]
+
+# true only if "aws iam get-role --role-name AWSServiceRoleForAutoScaling" says the role does not exist
+create_autoscaling_service_linked_role = false

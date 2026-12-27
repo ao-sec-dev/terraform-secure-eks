@@ -1,6 +1,6 @@
 # Evidence
 
-Local runs, recorded on 2026-12-26. Tools: OpenTofu 1.13.13, AWS provider 6.75.0, Checkov 3.4.15. AWS was mocked: nothing was applied to an account.
+Local runs, recorded on 2026-12-26. Tools: OpenTofu 1.13.13, AWS provider 6.75.0, Checkov 3.4.15. The plan tests mock AWS. The Floci run applies the example to a local AWS emulator. Nothing was applied to a real account.
 
 ## Plan-level tests (EK-01 to EK-10)
 
@@ -54,3 +54,46 @@ The seven skips are documented next to the code: three KMS key policy checks in 
 $ cd examples/complete && tofu validate
 Success! The configuration is valid.
 ```
+
+## Apply to Floci (EK-01, EK-03 to EK-09, EK-13, EK-14)
+
+Floci 2.7.0, run with `tests/floci/run.sh`:
+
+```
+PASS: apply: Resources: 40 added
+PASS: cluster is ACTIVE
+PASS: private endpoint on
+PASS: public endpoint off
+PASS: Secrets encrypted with the module's KMS key
+PASS: KMS key rotation on
+PASS: five control plane log types
+PASS: log group kept 365 days
+PASS: authentication mode API
+PASS: no admin for the creator
+PASS: one access entry, for the admin role
+PASS: IMDSv2 required
+PASS: IMDS hop limit 1
+PASS: node volume encrypted
+PASS: four managed add-ons
+PASS: VPC CNI enforces NetworkPolicy
+PASS: VPC CNI uses Pod Identity for aws-node
+PASS: node role has no CNI policy
+PASS: kubectl as the admin role reaches the API and sees a Ready node
+PASS: second plan has no changes
+PASS: all Floci checks passed
+destroyed every resource
+```
+
+### What the first Floci run found
+
+The first apply failed:
+
+```
+Error: creating KMS Key: ... MalformedPolicyDocumentException: Policy contains a statement with one or more invalid principals.
+```
+
+The key policy names `AWSServiceRoleForAutoScaling`, and KMS rejects a policy whose principal does not exist. AWS behaves the same way, so the module would have failed in a new account. A first fix created the role when a data source found it missing; the second plan then wanted to destroy it, because once created the role was no longer missing. The module now takes an explicit `create_autoscaling_service_linked_role` variable, and the second plan is empty.
+
+### What Floci does not prove
+
+A second IAM role with no access entry could also run `kubectl get nodes`. Floci accepts any valid IAM identity on the Kubernetes API, so it does not enforce access entries (EK-15). It also serves the "private" endpoint on localhost and runs one k3s node for the node group. These need a real account.

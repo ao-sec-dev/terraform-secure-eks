@@ -55,6 +55,24 @@ jobs:
         working-directory: modules/eks
         run: tofu test
 
+  floci:
+    name: Apply to a local AWS emulator (Floci)
+    needs: [tofu]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install OpenTofu
+        run: |
+          curl -sSfL "https://github.com/opentofu/opentofu/releases/download/v${TOFU_VERSION}/tofu_${TOFU_VERSION}_linux_amd64.tar.gz" \
+            | tar -xz -C /usr/local/bin tofu
+      - name: Apply, read back, kubectl, re-plan, destroy
+        run: tests/floci/run.sh
+      - name: Logs on failure
+        if: failure()
+        run: |
+          tail -50 .local-floci/apply.log || true
+          docker logs floci-terraform-secure-eks --tail 100 || true
+
   checkov:
     name: Static analysis (Checkov)
     runs-on: ubuntu-latest

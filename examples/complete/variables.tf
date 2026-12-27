@@ -29,3 +29,9 @@ variable "cluster_admin_role_arns" {
   type        = list(string)
   default     = []
 }
+
+variable "create_autoscaling_service_linked_role" {
+  description = "Set to true in an account that has never used Auto Scaling. Check with: aws iam get-role --role-name AWSServiceRoleForAutoScaling"
+  type        = bool
+  default     = false
+}
